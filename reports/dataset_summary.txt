@@ -1,0 +1,24 @@
+SUPPORT TICKET DATASET SUMMARY
+=============================================
+
+Total cleaned records: 600
+Duplicates removed: 0
+
+Category distribution:
+category
+account access       120
+billing              120
+product              120
+shipping             120
+technical support    120
+
+Priority distribution:
+priority
+high      200
+low       200
+medium    200
+
+Dataset splits:
+Training: 420
+Validation: 90
+Testing: 90
