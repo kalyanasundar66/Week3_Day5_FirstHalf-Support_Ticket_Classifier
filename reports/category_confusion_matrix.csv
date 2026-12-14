@@ -1,0 +1,6 @@
+,account access,billing,product,shipping,technical support
+account access,18,0,0,0,0
+billing,0,18,0,0,0
+product,0,0,18,0,0
+shipping,0,0,0,18,0
+technical support,0,0,0,0,18

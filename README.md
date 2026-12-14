@@ -154,3 +154,58 @@ The dataset was cleaned, missing values and duplicates were checked, and class d
 Stratified training, validation and testing datasets were successfully created using a 70/15/15 split.
 
 The prepared dataset can be used in the next stage to develop a machine learning-based support ticket classification system.
+
+
+## Baseline Model Results
+
+Two TF-IDF + Logistic Regression classifiers were trained:
+
+- Category classification
+- Priority classification
+
+### Validation Performance
+
+| Target | Accuracy | Macro F1 |
+|---|---:|---:|
+| Category | 100% | 1.00 |
+| Priority | 100% | 1.00 |
+
+Five-fold stratified cross-validation was used for hyperparameter tuning.
+
+### Error Analysis
+
+Both classifiers produced zero incorrect predictions on the validation set.
+
+The 10 least-confident correct predictions were saved for manual review:
+
+- `reports/category_error_analysis.csv`
+- `reports/priority_error_analysis.csv`
+
+## Character N-gram Bonus
+
+Compared word-based TF-IDF with combined word and character TF-IDF features.
+
+| Target | Model | Accuracy | Macro F1 |
+|---|---|---:|---:|
+| Category | Word TF-IDF | 100% | 1.00 |
+| Category | Word + Character TF-IDF | 100% | 1.00 |
+| Priority | Word TF-IDF | 100% | 1.00 |
+| Priority | Word + Character TF-IDF | 100% | 1.00 |
+
+Character n-grams matched the baseline performance but did not improve the validation metrics.
+
+### Model and Report Files
+
+- `models/baseline_models.joblib`
+- `models/char_ngram_models.joblib`
+- `reports/baseline_metrics.csv`
+- `reports/char_ngram_comparison.csv`
+- `reports/category_confusion_matrix.csv`
+- `reports/priority_confusion_matrix.csv`
+
+### Limitations
+
+The dataset contains 600 synthetically generated support tickets.
+The perfect validation results should not be interpreted as guaranteed
+real-world performance. Evaluation on real-world tickets is needed
+to assess generalization.

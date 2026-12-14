@@ -1,0 +1,5 @@
+target,model,validation_accuracy,validation_macro_f1
+category,Word TF-IDF,1.0,1.0
+category,Word + Character TF-IDF,1.0,1.0
+priority,Word TF-IDF,1.0,1.0
+priority,Word + Character TF-IDF,1.0,1.0
