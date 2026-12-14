@@ -16,9 +16,9 @@ from sklearn.model_selection import GridSearchCV, StratifiedKFold
 from sklearn.pipeline import Pipeline
 
 
-# --------------------------------------------------
+# ==========================================================
 # 1. PROJECT PATHS
-# --------------------------------------------------
+# ==========================================================
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -32,9 +32,9 @@ REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 MODELS_DIR.mkdir(parents=True, exist_ok=True)
 
 
-# --------------------------------------------------
+# ==========================================================
 # 2. LOAD DATA
-# --------------------------------------------------
+# ==========================================================
 
 print("=" * 65)
 print("SUPPORT TICKET BASELINE MODEL")
@@ -50,9 +50,9 @@ print("\nTraining records:", len(train_df))
 print("Validation records:", len(validation_df))
 
 
-# --------------------------------------------------
+# ==========================================================
 # 3. CREATE TF-IDF + LOGISTIC REGRESSION PIPELINE
-# --------------------------------------------------
+# ==========================================================
 
 def create_pipeline():
 
@@ -76,9 +76,9 @@ def create_pipeline():
     return pipeline
 
 
-# --------------------------------------------------
+# ==========================================================
 # 4. HYPERPARAMETER TUNING
-# --------------------------------------------------
+# ==========================================================
 
 parameter_grid = {
     "tfidf__ngram_range": [(1, 1), (1, 2)],
@@ -92,9 +92,100 @@ cross_validation = StratifiedKFold(
 )
 
 
-# --------------------------------------------------
-# 5. TRAIN AND EVALUATE EACH CLASSIFIER
-# --------------------------------------------------
+# ==========================================================
+# 5. EXPLAIN POSSIBLE CONFUSION
+# ==========================================================
+
+def explain_confusion(row, target_name):
+
+    ticket = row["ticket_text"].lower()
+
+    if target_name == "category":
+
+        if any(word in ticket for word in [
+            "billing", "payment", "invoice", "refund", "charge"
+        ]):
+            return (
+                "Payment-related wording may overlap with "
+                "account information or subscription issues."
+            )
+
+        elif any(word in ticket for word in [
+            "account", "login", "password", "access", "verification"
+        ]):
+            return (
+                "Account access wording may overlap with "
+                "technical problems such as login failures."
+            )
+
+        elif any(word in ticket for word in [
+            "delivery", "shipping", "package", "shipment", "address"
+        ]):
+            return (
+                "Delivery-related wording may overlap with "
+                "product complaints or order issues."
+            )
+
+        elif any(word in ticket for word in [
+            "product", "defective", "replacement", "quality"
+        ]):
+            return (
+                "Product quality problems may overlap with "
+                "technical support issues."
+            )
+
+        elif any(word in ticket for word in [
+            "website", "application", "system", "software", "dashboard"
+        ]):
+            return (
+                "Technical symptoms may have multiple possible causes."
+            )
+
+        else:
+            return (
+                "The ticket wording may be similar to another "
+                "category and needs manual review."
+            )
+
+    else:
+
+        if any(word in ticket for word in [
+            "immediate", "urgent", "blocking", "cannot continue",
+            "major disruption", "escalate"
+        ]):
+            return (
+                "Urgency-related wording may make the priority "
+                "classification less certain."
+            )
+
+        elif any(word in ticket for word in [
+            "convenient", "normal support hours", "manageable",
+            "when convenient"
+        ]):
+            return (
+                "The wording suggests a lower urgency, but the "
+                "actual business impact may need review."
+            )
+
+        elif any(word in ticket for word in [
+            "as soon as possible", "earliest", "inconvenience",
+            "delaying"
+        ]):
+            return (
+                "The ticket describes an impact that may fall "
+                "between medium and high priority."
+            )
+
+        else:
+            return (
+                "The urgency and business impact may not be "
+                "clearly expressed in the ticket."
+            )
+
+
+# ==========================================================
+# 6. TRAIN AND EVALUATE EACH CLASSIFIER
+# ==========================================================
 
 models = {}
 results = []
@@ -121,27 +212,35 @@ def train_classifier(target_name):
     grid_search.fit(X_train, y_train)
 
     best_model = grid_search.best_estimator_
-    # Store the trained model
+
     models[target_name] = best_model
+
     predictions = best_model.predict(X_validation)
 
+    # ------------------------------------------------------
     # Evaluation metrics
-    accuracy = accuracy_score(y_validation, predictions)
+    # ------------------------------------------------------
+
+    accuracy = accuracy_score(
+        y_validation,
+        predictions
+    )
 
     macro_f1 = f1_score(
         y_validation,
         predictions,
         average="macro"
     )
-    
-    # Store evaluation metrics
+
     results.append({
-    "target": target_name,
-    "best_parameters": str(grid_search.best_params_),
-    "cross_validation_macro_f1": round(grid_search.best_score_, 4),
-    "validation_accuracy": round(accuracy, 4),
-    "validation_macro_f1": round(macro_f1, 4)
-     })
+        "target": target_name,
+        "best_parameters": str(grid_search.best_params_),
+        "cross_validation_macro_f1": round(
+            grid_search.best_score_, 4
+        ),
+        "validation_accuracy": round(accuracy, 4),
+        "validation_macro_f1": round(macro_f1, 4)
+    })
 
     print("\nBest Parameters:")
     print(grid_search.best_params_)
@@ -156,6 +255,7 @@ def train_classifier(target_name):
     print(round(macro_f1, 4))
 
     print("\nClassification Report:")
+
     print(
         classification_report(
             y_validation,
@@ -164,7 +264,10 @@ def train_classifier(target_name):
         )
     )
 
+    # ------------------------------------------------------
     # Confusion matrix
+    # ------------------------------------------------------
+
     labels = best_model.named_steps["classifier"].classes_
 
     matrix = confusion_matrix(
@@ -186,18 +289,22 @@ def train_classifier(target_name):
         REPORTS_DIR / f"{target_name}_confusion_matrix.csv"
     )
 
-    
-    # Save prediction analysis
+    # ------------------------------------------------------
+    # Prediction confidence and error analysis
+    # ------------------------------------------------------
+
     probabilities = best_model.predict_proba(X_validation)
+
     class_labels = best_model.named_steps["classifier"].classes_
 
     analysis_rows = []
     error_rows = []
+    correct_rows = []
 
     for index, (actual, predicted) in enumerate(
         zip(y_validation, predictions)
     ):
-        # Sort probabilities from highest to lowest
+
         sorted_indices = probabilities[index].argsort()[::-1]
 
         top_class = class_labels[sorted_indices[0]]
@@ -213,7 +320,7 @@ def train_classifier(target_name):
             "actual": actual,
             "predicted": predicted,
             "top_predicted_class": top_class,
-            "second_predicted_class": second_class,
+            "second_class": second_class,
             "prediction_confidence": round(top_confidence, 4),
             "second_class_confidence": round(second_confidence, 4),
             "confidence_margin": round(margin, 4),
@@ -224,57 +331,108 @@ def train_classifier(target_name):
 
         if actual != predicted:
             error_rows.append(row)
+        else:
+            correct_rows.append(row)
 
-    # Prefer incorrect predictions when they exist
-    if error_rows:
-        analysis_df = pd.DataFrame(error_rows)
-        analysis_df = analysis_df.sort_values(
+    # ------------------------------------------------------
+    # Select up to 10 confusing examples.
+    # Incorrect predictions are preferred.
+    # If fewer than 10 errors exist, supplement with the
+    # least-confident correct predictions.
+    # ------------------------------------------------------
+
+    error_df = pd.DataFrame(error_rows)
+    correct_df = pd.DataFrame(correct_rows)
+
+    if not error_df.empty:
+        error_df = error_df.sort_values(
             by="confidence_margin",
             ascending=True
-        ).head(10)
+        )
 
-        analysis_type = "Incorrect predictions"
-
-    else:
-        # If no errors exist, show the 10 least-confident predictions
-        analysis_df = pd.DataFrame(analysis_rows)
-        analysis_df = analysis_df.sort_values(
+    if not correct_df.empty:
+        correct_df = correct_df.sort_values(
             by="confidence_margin",
             ascending=True
-        ).head(10)
+        )
 
-        analysis_type = "10 least-confident correct predictions"
+    selected_rows = []
 
-    # Add a review note without inventing an explanation
-    analysis_df["review_note"] = (
-        "Correct prediction; manually inspect wording and "
-        "possible overlap with the second predicted class."
-        if not error_rows
-        else "Incorrect prediction; manually inspect the ticket "
-             "wording and competing class."
+    if not error_df.empty:
+        selected_rows.extend(
+            error_df.to_dict("records")
+        )
+
+    remaining = 10 - len(selected_rows)
+
+    if remaining > 0 and not correct_df.empty:
+        selected_rows.extend(
+            correct_df.head(remaining).to_dict("records")
+        )
+
+    analysis_df = pd.DataFrame(selected_rows)
+
+    # ------------------------------------------------------
+    # Add possible explanation and review note
+    # ------------------------------------------------------
+
+    if not analysis_df.empty:
+
+        analysis_df["possible_reason"] = analysis_df.apply(
+            lambda row: explain_confusion(row, target_name),
+            axis=1
+        )
+
+        analysis_df["review_note"] = analysis_df[
+            "correct_prediction"
+        ].apply(
+            lambda correct:
+                "Least-confident correct prediction; manually review."
+                if correct
+                else "Incorrect prediction; manually review."
+        )
+
+    # ------------------------------------------------------
+    # Save error analysis
+    # ------------------------------------------------------
+
+    analysis_path = (
+        REPORTS_DIR / f"{target_name}_error_analysis.csv"
     )
 
     analysis_df.to_csv(
-        REPORTS_DIR / f"{target_name}_error_analysis.csv",
+        analysis_path,
         index=False
     )
 
     print("\nIncorrect predictions:", len(error_rows))
-    print("\nError Analysis:", analysis_type)
+
+    if len(error_rows) == 0:
+        print(
+            "\nNo incorrect predictions. "
+            "Showing the 10 least-confident correct predictions."
+        )
+    else:
+        print("\nShowing incorrect predictions first.")
+
+    print("\nSelected Error Analysis Examples:")
     print(analysis_df.to_string(index=False))
 
+    print("\nError analysis saved to:")
+    print(analysis_path)
 
-# --------------------------------------------------
-# 6. TRAIN BOTH CLASSIFIERS
-# --------------------------------------------------
+
+# ==========================================================
+# 7. TRAIN BOTH CLASSIFIERS
+# ==========================================================
 
 train_classifier("category")
 train_classifier("priority")
 
 
-# --------------------------------------------------
-# 7. SAVE BASELINE MODELS
-# --------------------------------------------------
+# ==========================================================
+# 8. SAVE BASELINE MODELS USING JOBLIB
+# ==========================================================
 
 model_path = MODELS_DIR / "baseline_models.joblib"
 
@@ -284,19 +442,25 @@ print("\nBaseline models saved to:")
 print(model_path)
 
 
-# --------------------------------------------------
-# 8. SAVE FINAL METRICS
-# --------------------------------------------------
+# ==========================================================
+# 9. SAVE FINAL METRICS
+# ==========================================================
 
 results_df = pd.DataFrame(results)
 
+metrics_path = REPORTS_DIR / "baseline_metrics.csv"
+
 results_df.to_csv(
-    REPORTS_DIR / "baseline_metrics.csv",
+    metrics_path,
     index=False
 )
 
 print("\nFINAL VALIDATION RESULTS")
 print("=" * 65)
+
 print(results_df.to_string(index=False))
+
+print("\nMetrics saved to:")
+print(metrics_path)
 
 print("\nBaseline training completed successfully!")
