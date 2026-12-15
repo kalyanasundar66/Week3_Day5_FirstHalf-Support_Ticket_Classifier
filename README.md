@@ -97,14 +97,32 @@ Stratification was performed using combined category and priority labels to pres
 Support_Ticket_Classifier/
 ├── data/
 │   ├── raw/
+│   │   └── support_tickets.csv
 │   └── processed/
+│       ├── cleaned_tickets.csv
+│       ├── train.csv
+│       ├── validation.csv
+│       └── test.csv
 ├── models/
+│   ├── baseline_models.joblib
+│   └── char_ngram_models.joblib
 ├── reports/
+│   ├── dataset_summary.txt
+│   ├── baseline_metrics.csv
+│   ├── char_ngram_comparison.csv
+│   ├── category_confusion_matrix.csv
+│   ├── priority_confusion_matrix.csv
+│   ├── category_error_analysis.csv
+│   ├── priority_error_analysis.csv
+│   ├── test_metrics.csv
+│   ├── test_category_confusion_matrix.csv
+│   └── test_priority_confusion_matrix.csv
 ├── src/
 │   ├── generate_dataset.py
 │   ├── prepare_data.py
 │   ├── train_baseline.py
-│   └── compare_char_ngrams.py
+│   ├── compare_char_ngrams.py
+│   └── evaluate_test.py
 ├── README.md
 ├── requirements.txt
 └── .gitignore
@@ -152,6 +170,16 @@ python -m src.train_baseline
 python -m src.compare_char_ngrams
 ```
 
+### Step 6: Evaluate Baseline Models on Test Data
+
+```bash
+python -m src.evaluate_test
+```
+
+This step evaluates the trained category and priority classifiers using the separate test dataset and generates final evaluation reports.
+
+**Note:** The test dataset should remain separate from model training, cross-validation and hyperparameter selection.
+
 ## 10. Output Files
 
 ### Dataset Files
@@ -176,6 +204,9 @@ python -m src.compare_char_ngrams
 - `reports/priority_confusion_matrix.csv`
 - `reports/category_error_analysis.csv`
 - `reports/priority_error_analysis.csv`
+- `reports/test_metrics.csv`
+- `reports/test_category_confusion_matrix.csv`
+- `reports/test_priority_confusion_matrix.csv`
 
 ## 11. Baseline Model Results
 
@@ -222,9 +253,9 @@ Character n-grams matched the baseline performance but did not improve the valid
 ## 13. Limitations
 
 - The dataset contains 600 synthetically generated support tickets.
-- The perfect validation results should not be interpreted as guaranteed real-world performance.
-- Evaluation on real-world support tickets is needed to assess generalization.
-- The test dataset has been prepared separately and should be used for final evaluation.
+- The perfect validation and test results should not be interpreted as guaranteed real-world performance.
+- Predefined synthetic text templates may make classification easier than real-world support tickets.
+- Evaluation on diverse, independently collected real-world support tickets is needed to assess generalization.
 
 ## 14. Conclusion
 
@@ -238,13 +269,13 @@ Hyperparameter tuning, five-fold cross-validation, validation evaluation, confus
 
 A bonus experiment comparing word-based TF-IDF with combined word and character n-gram features was also completed.
 
+The final test-set evaluation was performed using 90 unseen test records for both classification targets.
+
 The project demonstrates an end-to-end introductory machine learning workflow for customer support ticket classification.
 
+## 15. Final Test Set Evaluation
 
-
-## Final Test Set Evaluation
-
-The baseline models were evaluated on an unseen test dataset containing 90 support tickets.
+The baseline models were evaluated on a separate test dataset containing 90 support tickets.
 
 ### Test Performance
 
@@ -258,14 +289,14 @@ The baseline models were evaluated on an unseen test dataset containing 90 suppo
 - Test samples: 90
 - Correct predictions: 90
 - Incorrect predictions: 0
-- All five categories achieved precision, recall, and F1-score of 1.00.
+- All five categories achieved precision, recall and F1-score of 1.00.
 
 ### Priority Classification
 
 - Test samples: 90
 - Correct predictions: 90
 - Incorrect predictions: 0
-- All three priority classes achieved precision, recall, and F1-score of 1.00.
+- All three priority classes achieved precision, recall and F1-score of 1.00.
 
 ### Test Evaluation Reports
 
@@ -275,4 +306,6 @@ The baseline models were evaluated on an unseen test dataset containing 90 suppo
 
 ### Dataset Limitation
 
-The dataset used in this project is synthetically generated using predefined support-ticket templates. The high evaluation scores reflect performance on this controlled dataset and should not be interpreted as guaranteed performance on real-world support tickets. Evaluation on diverse, independently collected real-world data is necessary to assess generalization.
+The dataset used in this project is synthetically generated using predefined support-ticket templates. The high evaluation scores reflect performance on this controlled dataset and should not be interpreted as guaranteed performance on real-world support tickets.
+
+Evaluation on diverse, independently collected real-world data is necessary to assess generalization.
