@@ -239,3 +239,40 @@ Hyperparameter tuning, five-fold cross-validation, validation evaluation, confus
 A bonus experiment comparing word-based TF-IDF with combined word and character n-gram features was also completed.
 
 The project demonstrates an end-to-end introductory machine learning workflow for customer support ticket classification.
+
+
+
+## Final Test Set Evaluation
+
+The baseline models were evaluated on an unseen test dataset containing 90 support tickets.
+
+### Test Performance
+
+| Classification Target | Test Accuracy | Test Macro F1 |
+|---|---:|---:|
+| Category | 100% | 1.0000 |
+| Priority | 100% | 1.0000 |
+
+### Category Classification
+
+- Test samples: 90
+- Correct predictions: 90
+- Incorrect predictions: 0
+- All five categories achieved precision, recall, and F1-score of 1.00.
+
+### Priority Classification
+
+- Test samples: 90
+- Correct predictions: 90
+- Incorrect predictions: 0
+- All three priority classes achieved precision, recall, and F1-score of 1.00.
+
+### Test Evaluation Reports
+
+- `reports/test_metrics.csv`
+- `reports/test_category_confusion_matrix.csv`
+- `reports/test_priority_confusion_matrix.csv`
+
+### Dataset Limitation
+
+The dataset used in this project is synthetically generated using predefined support-ticket templates. The high evaluation scores reflect performance on this controlled dataset and should not be interpreted as guaranteed performance on real-world support tickets. Evaluation on diverse, independently collected real-world data is necessary to assess generalization.
